@@ -881,6 +881,11 @@ const PLACES_DATA = [
 ];
 
 // 支援 Node.js 環境測試與瀏覽器全域變數相容
+const places = PLACES_DATA;
+if (typeof window !== 'undefined') {
+  window.places = PLACES_DATA;
+  window.PLACES_DATA = PLACES_DATA;
+}
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = PLACES_DATA;
 }

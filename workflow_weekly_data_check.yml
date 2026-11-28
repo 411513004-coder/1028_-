@@ -1,0 +1,39 @@
+name: 每週資料自動排查與健全度檢驗 (Weekly Data Health Check)
+
+on:
+  # 1. 每週一早上 09:00 (UTC 01:00) 自動定時觸發
+  schedule:
+    - cron: '0 1 * * 1'
+  
+  # 2. 支援在 GitHub 網頁上手動一鍵點擊執行 (Workflow Dispatch)
+  workflow_dispatch:
+
+  # 3. 當有 main 分支的推播異動到 data.js 時自動驗證
+  push:
+    branches: [ main ]
+    paths:
+      - 'data.js'
+      - 'verify_data.py'
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    name: 執行 50 處花蓮地點真實性與格式排查
+
+    steps:
+      - name: 下載專案原始碼 (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 執行環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 設定 Node.js 執行環境
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 執行自動排查檢驗腳本
+        run: |
+          python verify_data.py

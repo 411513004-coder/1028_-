@@ -6,6 +6,12 @@ Thumbs.db
 .vscode/
 .idea/
 
+# PyInstaller 打包快取
+build/
+dist/
+*.spec
+__pycache__/
+
 # 敏感金鑰防護 (雖然本專案無金鑰，但依資安最佳實踐配置)
 .env
 *.key

@@ -2,20 +2,29 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="referrer" content="no-referrer-when-downgrade">
   <title>花蓮生活探索地圖 (Hualien Living Map) - 蔬食 · 景點 · 咖啡館指南</title>
   
+  <!-- PWA 跨平台應用軟體支援 (手機/電腦安裝) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#10b981">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="花蓮探索地圖">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="icon" type="image/png" href="img/icon-192.png">
+
   <!-- Leaflet 地圖樣式庫 (開源免費，無金鑰) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   
   <!-- 專案樣式表 -->
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="theme-green">
 
   <!-- 頂部導航列 -->
-  <header class="navbar">
+  <header class="navbar" id="topNavbar">
     <div class="brand">
       <div class="brand-icon">🗺️</div>
       <div class="brand-text">
@@ -23,14 +32,37 @@
         <p>Hualien Living Map · 蔬食美饌 · 必訪景點 · 質感咖啡館</p>
       </div>
     </div>
-    <div class="nav-badges">
-      <span class="badge-tag">🌿 100% 開源無金鑰</span>
-      <span class="badge-tag">📍 花蓮在地核實</span>
+    
+    <!-- 功能按鈕群 -->
+    <div class="navbar-actions">
+      <!-- 快速背景音樂按鈕 -->
+      <button id="quickMusicBtn" class="nav-btn music-btn" title="背景音樂播放/暫停">
+        <span class="btn-icon" id="quickMusicIcon">🎵</span>
+        <span class="btn-text" id="quickMusicText">播放音樂</span>
+      </button>
+
+      <!-- 系統設定按鈕 -->
+      <button id="openSettingsBtn" class="nav-btn" title="系統設定 (音樂/主題色彩/安裝)">
+        <span class="btn-icon">⚙️</span>
+        <span class="btn-text">設定</span>
+      </button>
+
+      <!-- 回報錯誤按鈕 -->
+      <button id="openFeedbackBtn" class="nav-btn nav-btn-outline" title="回報店家資訊有誤">
+        <span class="btn-icon">⚠️</span>
+        <span class="btn-text">回報有誤</span>
+      </button>
+
+      <!-- PWA 安裝按鈕 (手機/電腦安裝為 App) -->
+      <button id="pwaInstallBtn" class="nav-btn nav-btn-pwa" style="display: none;" title="安裝至桌面或手機">
+        <span class="btn-icon">📲</span>
+        <span class="btn-text">安裝 App</span>
+      </button>
     </div>
   </header>
 
   <!-- 主題大分類切換頁籤 (Tab) -->
-  <nav class="type-tabs">
+  <nav class="type-tabs" id="typeTabs">
     <button class="tab-btn active" data-type="全部">🌟 全部探索 (50)</button>
     <button class="tab-btn" data-type="素食">🌱 蔬食美饌 (30)</button>
     <button class="tab-btn" data-type="景點">🏛️ 精選景點 (10)</button>
@@ -38,7 +70,7 @@
   </nav>
 
   <!-- 條件篩選與搜尋列 -->
-  <section class="filter-bar">
+  <section class="filter-bar" id="filterBar">
     <div class="search-box">
       <span class="search-icon">🔍</span>
       <input type="text" id="searchInput" placeholder="搜尋店名/景點、特色（如：肉桂捲、將軍府、落羽松、臭豆腐）或地址...">
@@ -74,7 +106,7 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <span class="sidebar-title" id="resultCount">載入中...</span>
-        <span style="font-size: 0.75rem; color: #94a3b8;">點擊卡片可快速定位</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">點擊卡片可快速定位</span>
       </div>
       <div class="restaurant-list" id="restaurantList">
         <!-- 由 JS 動態生成卡片 -->
@@ -92,6 +124,171 @@
     </section>
 
   </main>
+
+  <!-- 吉祥物懸浮引導員小按鈕 (右下角常駐) -->
+  <div id="mascotWidget" class="mascot-widget" title="我是小芽！點我帶你導覽">
+    <div class="mascot-avatar-wrap">
+      <img src="img/mascot/mascot_main.png" alt="吉祥物小芽" class="mascot-img">
+      <span class="mascot-pulse-ring"></span>
+    </div>
+    <div class="mascot-bubble" id="mascotBubble">
+      嗨！我是花蓮生活小嚮導「小芽」🌱 點我帶你看地圖！
+    </div>
+  </div>
+
+  <!-- 新手互動導覽覆蓋層 (Guided Tour) -->
+  <div id="tourOverlay" class="tour-overlay" style="display: none;">
+    <div class="tour-backdrop"></div>
+    <div class="tour-modal" id="tourModal">
+      <div class="tour-header">
+        <img id="tourMascotImg" src="img/mascot/mascot_explorer.png" alt="小芽嚮導" class="tour-mascot">
+        <div>
+          <span class="tour-step-badge" id="tourStepBadge">導覽 1 / 4</span>
+          <h3 id="tourTitle">歡迎來到花蓮生活探索地圖！</h3>
+        </div>
+      </div>
+      <div class="tour-body" id="tourBody">
+        嗨！我是你的花蓮漫活小嚮導「小芽」🌱 本專案由在地生活出發，收錄了花蓮 50 處 100% 現役核實的蔬食、名勝景點與質感咖啡館，完全無任何商業金鑰！跟著我花 30 秒了解怎麼使用吧！
+      </div>
+      <div class="tour-footer">
+        <button id="tourSkipBtn" class="tour-btn tour-btn-secondary">略過導覽</button>
+        <div class="tour-nav-btns">
+          <button id="tourPrevBtn" class="tour-btn tour-btn-secondary" style="display: none;">上一步</button>
+          <button id="tourNextBtn" class="tour-btn tour-btn-primary">下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系統設定彈窗 (Settings Modal) -->
+  <div id="settingsModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚙️ 系統個人化設定</h2>
+        <button class="modal-close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- 背景音樂設定區塊 -->
+        <div class="setting-section">
+          <h3>🎵 背景音樂 (BGM)</h3>
+          <div class="setting-item">
+            <label>音樂播放狀態：</label>
+            <div class="toggle-control">
+              <button id="modalMusicToggleBtn" class="action-toggle-btn">▶️ 播放音樂</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label for="bgmSelect">精選慢活曲目：</label>
+            <select id="bgmSelect" class="setting-select">
+              <option value="audio/bgm_cafe.wav">☕ 漫步花蓮老宅 (拇指琴與吉他)</option>
+              <option value="audio/bgm_ocean.wav">🌊 七星潭海浪晨光 (自然波濤白噪音)</option>
+              <option value="audio/bgm_nature.wav">🍃 太魯閣清幽微風 (山林微風與風鈴)</option>
+              <option value="audio/bgm_piano.wav">🎹 午後日光咖啡 (暖心環境鋼琴)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="volumeSlider">音樂音量 (<span id="volumeValue">50</span>%)：</label>
+            <input type="range" id="volumeSlider" min="0" max="100" value="50" class="setting-slider">
+          </div>
+          <div class="setting-item-tip">
+            💡 提示：所有音樂皆為 100% 免費無版權且內建循環播放，適合靜心探索。
+          </div>
+        </div>
+
+        <!-- 主題配色設定區塊 -->
+        <div class="setting-section">
+          <h3>🎨 背景色彩與風格主題</h3>
+          <div class="theme-options">
+            <div class="theme-card active" data-theme="theme-green">
+              <div class="theme-swatch swatch-green"></div>
+              <span>🌿 清新翡翠綠 (預設)</span>
+            </div>
+            <div class="theme-card" data-theme="theme-dark">
+              <div class="theme-swatch swatch-dark"></div>
+              <span>🌌 靜謐黑曜石 (暗黑模式)</span>
+            </div>
+            <div class="theme-card" data-theme="theme-orange">
+              <div class="theme-swatch swatch-orange"></div>
+              <span>🌅 晨光暖木橘 (暖心咖啡)</span>
+            </div>
+            <div class="theme-card" data-theme="theme-blue">
+              <div class="theme-swatch swatch-blue"></div>
+              <span>🌊 太平洋蔚藍 (海洋風格)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 吉祥物與操作引導 -->
+        <div class="setting-section">
+          <h3>🐣 吉祥物小芽嚮導</h3>
+          <div class="setting-item">
+            <label>新手操作導覽：</label>
+            <button id="restartTourBtn" class="action-btn-sm">🔄 重新觀看新手導覽</button>
+          </div>
+        </div>
+
+        <!-- 軟體安裝提示 (PWA / 手機) -->
+        <div class="setting-section">
+          <h3>📲 安裝為跨平台軟體 (手機 / 電腦)</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 8px;">
+            本專案支援 PWA 規範，免透過商店即可免費直接安裝到手機主畫面或電腦桌面：
+          </p>
+          <div class="pwa-guide-box">
+            <div><strong>• Android / 電腦</strong>：點擊上方「📲 安裝 App」或瀏覽器網址列安裝圖示。</div>
+            <div><strong>• iPhone (iOS)</strong>：在 Safari 點擊下方「分享」按鈕 ➜ 選擇「加入主畫面」。</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn-confirm" id="saveSettingsBtn">完成設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 回報資訊有誤彈窗 (Feedback Modal) -->
+  <div id="feedbackModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚠️ 回報店家/景點資訊有誤</h2>
+        <button class="modal-close-btn" id="closeFeedbackBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          感謝您協助把關在地真實資訊！我們會將您的回饋納入每週資料自動校驗排程中。
+        </p>
+
+        <div class="form-group">
+          <label for="feedbackPlaceName">地點名稱：</label>
+          <input type="text" id="feedbackPlaceName" class="form-input" placeholder="例如：將軍府1936、蝸牛蔬食...">
+        </div>
+
+        <div class="form-group">
+          <label for="feedbackType">問題類型：</label>
+          <select id="feedbackType" class="form-input">
+            <option value="營業狀態">🔴 已經停業 / 暫停營業</option>
+            <option value="店名問題">🏷️ 店名查不到 / 店名有誤 / 更名</option>
+            <option value="營業時間">⏰ 營業時間或公休日有誤</option>
+            <option value="地址電話">📍 地址座標或聯絡電話錯誤</option>
+            <option value="其他">💬 其他補充建議</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="feedbackDetail">詳細補充說明 (選填)：</label>
+          <textarea id="feedbackDetail" class="form-input" rows="3" placeholder="請填寫最新官方公告或正確資訊..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn-cancel" id="cancelFeedbackBtn">取消</button>
+        <button class="modal-btn-confirm" id="submitFeedbackBtn">確認送出回報</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTML5 原生背景音訊播放器 -->
+  <audio id="bgmAudio" loop preload="none"></audio>
 
   <!-- 引入 Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
