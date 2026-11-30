@@ -145,7 +145,7 @@ function createPopupContent(item) {
         📍 ${item.address} (${item.town})
       </div>
       <div style="font-size:0.78rem; margin-bottom:6px;">
-        <strong>⏰ 營業時間：</strong>${item.hours}
+        <strong>⏰ 營業時間：</strong>${item.business_hours || item.hours || '依現場公告'}
       </div>
       <div class="card-tags" style="margin-bottom:8px;">${specialtyTags}</div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -254,7 +254,7 @@ function renderPlaces() {
       </div>
       <div class="card-info">
         <div class="card-info-item">📍 ${item.address} (${item.town})</div>
-        <div class="card-info-item">⏰ ${item.hours}</div>
+        <div class="card-info-item">⏰ ${item.business_hours || item.hours || '依現場公告'}</div>
         <div class="card-info-item">💰 ${item.price}</div>
       </div>
       <div class="card-tags">
