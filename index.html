@@ -63,10 +63,22 @@
 
   <!-- 主題大分類切換頁籤 (Tab) -->
   <nav class="type-tabs" id="typeTabs">
-    <button class="tab-btn active" data-type="全部">🌟 全部探索 (50)</button>
-    <button class="tab-btn" data-type="素食">🌱 蔬食美饌 (30)</button>
-    <button class="tab-btn" data-type="景點">🏛️ 精選景點 (10)</button>
-    <button class="tab-btn" data-type="咖啡廳">☕ 質感咖啡館 (10)</button>
+    <button class="tab-btn active" data-type="全部">
+      <span class="tab-icon-chip" data-cat-icon="全部">🌟</span>
+      <span>全部探索 (50)</span>
+    </button>
+    <button class="tab-btn" data-type="素食">
+      <span class="tab-icon-chip" data-cat-icon="全素"></span>
+      <span>蔬食美饌 (30)</span>
+    </button>
+    <button class="tab-btn" data-type="景點">
+      <span class="tab-icon-chip" data-cat-icon="景點"></span>
+      <span>精選景點 (10)</span>
+    </button>
+    <button class="tab-btn" data-type="咖啡廳">
+      <span class="tab-icon-chip" data-cat-icon="咖啡廳"></span>
+      <span>質感咖啡館 (10)</span>
+    </button>
   </nav>
 
   <!-- 條件篩選與搜尋列 -->
@@ -79,9 +91,18 @@
     <!-- 蔬食飲食子分類快選 (僅在切換至蔬食或全部時有效) -->
     <div class="filter-categories" id="subCategoryFilter">
       <button class="filter-btn active" data-category="全部">全部蔬食</button>
-      <button class="filter-btn" data-category="全素">🌱 全素/純素</button>
-      <button class="filter-btn" data-category="蛋奶素">🥚 蛋奶素</button>
-      <button class="filter-btn" data-category="蔬食友善">🥗 蔬食友善</button>
+      <button class="filter-btn" data-category="全素">
+        <span class="filter-icon-chip" data-cat-icon="全素"></span>
+        <span>全素/純素</span>
+      </button>
+      <button class="filter-btn" data-category="蛋奶素">
+        <span class="filter-icon-chip" data-cat-icon="蛋奶素"></span>
+        <span>蛋奶素</span>
+      </button>
+      <button class="filter-btn" data-category="蔬食友善">
+        <span class="filter-icon-chip" data-cat-icon="蔬食友善"></span>
+        <span>蔬食友善</span>
+      </button>
     </div>
 
     <!-- 地區鄉鎮下拉選單 -->
@@ -116,6 +137,15 @@
     <!-- 右側互動地圖 -->
     <section class="map-container">
       <div id="map"></div>
+
+      <!-- 地圖圖標圖例 (高對比 SVG 統一顯示) -->
+      <div class="map-legend" id="mapLegend">
+        <button type="button" class="map-legend-toggle" id="mapLegendToggle" aria-expanded="true" title="展開或收合地圖圖標說明">
+          <span>🏷️ 地圖圖例</span>
+          <span class="legend-chevron" id="legendChevron">▾</span>
+        </button>
+        <div class="map-legend-items" id="mapLegendItems"></div>
+      </div>
       
       <!-- 手機版切換按鈕 -->
       <button id="mobileToggleBtn" class="mobile-toggle-btn">
@@ -142,14 +172,17 @@
     <div class="tour-modal" id="tourModal">
       <div class="tour-header">
         <img id="tourMascotImg" src="img/mascot/mascot_explorer.png" alt="小芽嚮導" class="tour-mascot">
-        <div>
+        <div class="tour-header-text">
           <span class="tour-step-badge" id="tourStepBadge">導覽 1 / 4</span>
           <h3 id="tourTitle">歡迎來到花蓮生活探索地圖！</h3>
         </div>
+        <button type="button" id="tourCloseXBtn" class="tour-close-x" title="關閉導覽">&times;</button>
       </div>
       <div class="tour-body" id="tourBody">
-        嗨！我是你的花蓮漫活小嚮導「小芽」🌱 本專案由在地生活出發，收錄了花蓮 50 處 100% 現役核實的蔬食、名勝景點與質感咖啡館，完全無任何商業金鑰！跟著我花 30 秒了解怎麼使用吧！
+        <p id="tourText" class="tour-text"></p>
+        <div id="tourVisual" class="tour-visual-box"></div>
       </div>
+      <div class="tour-dots" id="tourDots"></div>
       <div class="tour-footer">
         <button id="tourSkipBtn" class="tour-btn tour-btn-secondary">略過導覽</button>
         <div class="tour-nav-btns">

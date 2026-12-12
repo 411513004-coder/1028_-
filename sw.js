@@ -1,5 +1,5 @@
 // 花蓮生活探索地圖 - Service Worker (支援離線快取與 PWA 手機/電腦安裝)
-const CACHE_NAME = 'hualien-map-cache-v1';
+const CACHE_NAME = 'hualien-map-cache-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -46,27 +46,50 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // 對於地圖瓦片等外部請求優先使用網路，快取為後備；本地資源優先快取
+  if (event.request.method !== 'GET') return;
+
+  const requestUrl = new URL(event.request.url);
+  const isSameOrigin = requestUrl.origin === self.location.origin;
+  const isCodeOrData =
+    isSameOrigin &&
+    (event.request.mode === 'navigate' ||
+      /\.(html|js|css|json)$/i.test(requestUrl.pathname) ||
+      requestUrl.pathname.endsWith('/'));
+
+  // 程式碼、網頁與 data.js 採 Network-First，確保資料更新後重新整理即可看到最新版
+  if (isCodeOrData) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseClone);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          return caches.match(event.request).then((cached) => cached || caches.match('./index.html'));
+        })
+    );
+    return;
+  }
+
+  // 圖片與音樂採 Cache-First，外部地圖圖磚優先網路
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
       return fetch(event.request).then((networkResponse) => {
-        // 如果是有效請求且非 chrome-extension 則考慮快取
-        if (event.request.method === 'GET' && networkResponse && networkResponse.status === 200) {
-          // 只快取同源或常用圖資資源
-          if (event.request.url.startsWith(self.location.origin)) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone);
-            });
-          }
+        if (networkResponse && networkResponse.status === 200 && isSameOrigin) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
         }
         return networkResponse;
-      }).catch(() => {
-        // 離線回退
-        return caches.match('./index.html');
       });
     })
   );

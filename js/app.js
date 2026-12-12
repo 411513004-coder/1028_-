@@ -18,38 +18,197 @@ let currentBgmTrack = "audio/bgm_cafe.wav";
 let currentVolume = 0.5;
 let currentTheme = "theme-green";
 
-// 新手導覽步階資料
+// 跨平台統一高對比 SVG 分類圖示與色彩定義 (解決 iOS / Android / Windows 圖示差異與底色融合問題)
+const CATEGORY_META = {
+  "全部": {
+    key: "全部",
+    label: "全部探索",
+    shortLabel: "全部",
+    pinClass: "",
+    badgeClass: "",
+    svg: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fef08a" stroke="#b45309" stroke-width="1.7"/><path d="M12 6.5L13.7 10.1L17.6 10.6L14.7 13.3L15.5 17.2L12 15.3L8.5 17.2L9.3 13.3L6.4 10.6L10.3 10.1Z" fill="#f59e0b" stroke="#92400e" stroke-width="1.1" stroke-linejoin="round"/></svg>`
+  },
+  "全素": {
+    key: "全素",
+    label: "純植全素",
+    shortLabel: "全素",
+    pinClass: "pin-全素",
+    badgeClass: "badge-vegan",
+    svg: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20V11" stroke="#065f46" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12C12 7.5 15.5 4 20 4C20 8.5 16.5 12 12 12Z" fill="#10b981" stroke="#064e3b" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 14C12 10 8.8 7 4.5 7C4.5 11 7.8 14 12 14Z" fill="#34d399" stroke="#064e3b" stroke-width="1.6" stroke-linejoin="round"/></svg>`
+  },
+  "蛋奶素": {
+    key: "蛋奶素",
+    label: "蛋奶五辛素",
+    shortLabel: "蛋奶素",
+    pinClass: "pin-蛋奶素",
+    badgeClass: "badge-lacto",
+    svg: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3C8.5 3 5.5 8.5 5.5 14C5.5 18.2 8.4 21 12 21C15.6 21 18.5 18.2 18.5 14C18.5 8.5 15.5 3 12 3Z" fill="#fef3c7" stroke="#78350f" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="14.5" r="3.2" fill="#f59e0b" stroke="#92400e" stroke-width="1.2"/><path d="M9.4 7.5C8.9 8.7 8.7 9.9 8.7 11" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  },
+  "蔬食友善": {
+    key: "蔬食友善",
+    label: "蔬食友善",
+    shortLabel: "蔬食友善",
+    pinClass: "pin-蔬食友善",
+    badgeClass: "badge-friendly",
+    svg: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12H20C20 16.5 16.5 19.5 12 19.5C7.5 19.5 4 16.5 4 12Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12C7 9.2 9 7 11.5 7C12.8 7 13.8 7.8 14.3 8.8C15.5 7.8 17.5 8.5 17.5 10.8C17.5 11.3 17.4 11.7 17.2 12" fill="#4ade80" stroke="#065f46" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 20.5H15" stroke="#0c4a6e" stroke-width="1.8" stroke-linecap="round"/></svg>`
+  },
+  "景點": {
+    key: "景點",
+    label: "精選景點",
+    shortLabel: "景點",
+    pinClass: "pin-景點",
+    badgeClass: "badge-spot",
+    svg: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 10L12 4L21 10H3Z" fill="#c4b5fd" stroke="#4c1d95" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.5 10V18M12 10V18M17.5 10V18" stroke="#4c1d95" stroke-width="2" stroke-linecap="round"/><path d="M3.5 19H20.5" stroke="#4c1d95" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  "咖啡廳": {
+    key: "咖啡廳",
+    label: "質感咖啡館",
+    shortLabel: "咖啡廳",
+    pinClass: "pin-咖啡廳",
+    badgeClass: "badge-cafe",
+    svg: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 10H16V15.5C16 17.8 14.2 19.5 11.8 19.5H9.2C6.8 19.5 5 17.8 5 15.5V10Z" fill="#d97706" stroke="#451a03" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 11.5H17.8C19 11.5 19.8 12.3 19.8 13.5C19.8 14.7 19 15.5 17.8 15.5H16" fill="none" stroke="#451a03" stroke-width="1.7" stroke-linecap="round"/><path d="M8.5 6.8C8.5 5.6 9.5 5.3 9.5 4.2M12.5 6.8C12.5 5.6 13.5 5.3 13.5 4.2" fill="none" stroke="#78350f" stroke-width="1.6" stroke-linecap="round"/><path d="M4 20.5H17" stroke="#451a03" stroke-width="1.7" stroke-linecap="round"/></svg>`
+  }
+};
+
+function getPlaceCategoryKey(item) {
+  if (item.type === "景點") return "景點";
+  if (item.type === "咖啡廳") return "咖啡廳";
+  return CATEGORY_META[item.category] ? item.category : "全素";
+}
+
+function createPinHtml(catKey, isMini = false) {
+  const meta = CATEGORY_META[catKey] || CATEGORY_META["全素"];
+  if (isMini) {
+    return `<div class="mini-pin-badge ${meta.pinClass}"><div class="mini-pin-inner">${meta.svg}</div></div>`;
+  }
+  return `<div class="custom-marker-pin ${meta.pinClass}"><div class="custom-marker-inner">${meta.svg}</div></div>`;
+}
+
+function createBadgeHtml(catKey, customText) {
+  const meta = CATEGORY_META[catKey] || CATEGORY_META["全素"];
+  const text = customText || meta.shortLabel;
+  return `<span class="card-category-badge ${meta.badgeClass}"><span class="badge-icon-wrap">${meta.svg}</span><span>${text}</span></span>`;
+}
+
+// 新手導覽步階資料 (含實際圖示、互動模擬與畫面聚光燈引導)
 const tourSteps = [
   {
     step: 1,
-    title: "歡迎來到花蓮生活探索地圖！",
+    title: "認識地圖五大圖標與高對比色系",
     mascot: "img/mascot/mascot_explorer.png",
-    body: "嗨！我是花蓮生活小嚮導「小芽」🌱 本專案由在地生活出發，收錄了花蓮 50 處 100% 現役實名核實的蔬食、名勝景點與質感咖啡館，完全無任何商業金鑰！跟著我花 30 秒了解怎麼使用吧！"
+    spotlightSelector: null,
+    text: "嗨！我是花蓮小嚮導「小芽」🌱 地圖上收錄了 50 處實名核實地點。所有圖標皆採用「白底內圈 + 統一向量圖示」，無論在 iPhone、Android 或電腦看都清晰好辨認：",
+    renderVisual: () => `
+      <div class="tour-pin-grid">
+        <div class="tour-pin-card">
+          ${createPinHtml("全素", false)}
+          <span class="tour-pin-label">純植全素</span>
+          <span class="tour-pin-sub">無蛋奶五辛</span>
+        </div>
+        <div class="tour-pin-card">
+          ${createPinHtml("蛋奶素", false)}
+          <span class="tour-pin-label">蛋奶素</span>
+          <span class="tour-pin-sub">橘底白圈蛋標</span>
+        </div>
+        <div class="tour-pin-card">
+          ${createPinHtml("蔬食友善", false)}
+          <span class="tour-pin-label">蔬食友善</span>
+          <span class="tour-pin-sub">提供蔬食餐點</span>
+        </div>
+        <div class="tour-pin-card">
+          ${createPinHtml("景點", false)}
+          <span class="tour-pin-label">精選景點</span>
+          <span class="tour-pin-sub">古蹟與自然</span>
+        </div>
+        <div class="tour-pin-card">
+          ${createPinHtml("咖啡廳", false)}
+          <span class="tour-pin-label">咖啡館</span>
+          <span class="tour-pin-sub">老宅與海景</span>
+        </div>
+      </div>
+      <div class="tour-visual-note">💡 忘記圖標代表什麼？可隨時查看地圖角落的「🏷️ 地圖圖例」！</div>
+    `
   },
   {
     step: 2,
-    title: "主題標籤：三大生活維度隨心切換",
+    title: "切換主題頁籤與蔬食飲食篩選",
     mascot: "img/mascot/mascot_foodie.png",
-    body: "上方導航頁籤可隨時切換「🌱 蔬食美饌」、「🏛️ 精選景點」與「☕ 質感咖啡館」。點進蔬食時，還會自動展開「全素」、「蛋奶素」與「蔬食友善」子快選，再也不用擔心吃到葷食！"
+    spotlightSelector: "#typeTabs",
+    text: "點選上方分頁可切換「全部、蔬食、景點、咖啡館」；瀏覽蔬食時，可使用膠囊按鈕精準篩選「全素」、「蛋奶素」或「蔬食友善」：",
+    renderVisual: () => `
+      <div class="tour-mock-stack">
+        <div class="tour-mock-row">
+          <span class="tour-mock-tab">${CATEGORY_META["全部"].svg} 全部探索</span>
+          <span class="tour-mock-tab is-active">${CATEGORY_META["全素"].svg} 蔬食美饌</span>
+          <span class="tour-mock-tab">${CATEGORY_META["景點"].svg} 精選景點</span>
+          <span class="tour-mock-tab">${CATEGORY_META["咖啡廳"].svg} 咖啡館</span>
+        </div>
+        <div class="tour-mock-row">
+          <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">↳ 飲食細分：</span>
+          <span class="tour-mock-pill badge-vegan">${CATEGORY_META["全素"].svg} 全素/純素</span>
+          <span class="tour-mock-pill badge-lacto">${CATEGORY_META["蛋奶素"].svg} 蛋奶素</span>
+          <span class="tour-mock-pill badge-friendly">${CATEGORY_META["蔬食友善"].svg} 蔬食友善</span>
+        </div>
+      </div>
+    `
   },
   {
     step: 3,
-    title: "即時檢索：關鍵字與鄉鎮快速篩選",
+    title: "關鍵字秒搜與花蓮鄉鎮快速鎖定",
     mascot: "img/mascot/mascot_curious.png",
-    body: "想找「肉桂捲」、「將軍府」、「水煎包」或「落羽松」？直接在搜尋框輸入秒級列出！也可以利用下拉選單快速鎖定花蓮市、吉安、壽豐、新城或秀林鄉。"
+    spotlightSelector: "#filterBar",
+    text: "想吃「水煎包」或想去「將軍府」？在搜尋框輸入餐點、店名或地址即可秒級列出，也能用右側選單切換花蓮各鄉鎮：",
+    renderVisual: () => `
+      <div class="tour-mock-stack">
+        <div class="tour-mock-search">
+          <span>🔍</span>
+          <span style="color:var(--text-muted);">輸入關鍵字，例如：水煎包、肉桂捲、落羽松...</span>
+        </div>
+        <div class="tour-chip-row">
+          <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">熱門搜尋：</span>
+          <span class="tour-example-chip">🥟 水煎包</span>
+          <span class="tour-example-chip">🥐 肉桂捲</span>
+          <span class="tour-example-chip">🏯 將軍府</span>
+          <span class="tour-example-chip">📍 花蓮市 / 壽豐鄉</span>
+        </div>
+      </div>
+    `
   },
   {
     step: 4,
-    title: "雙向聯動、導航前往與音樂放鬆",
+    title: "卡片導航、背景音樂設定與錯誤回報",
     mascot: "img/mascot/mascot_cozy.png",
-    body: "點擊左側卡片地圖會自動飛入定位，彈出營業時間與特色；點擊「導航前往」一鍵開啟 Google 地圖！點擊右上角「⚙️ 設定」可切換背景慢活音樂與深淺色主題喔！"
+    spotlightSelector: ".navbar-actions",
+    text: "點擊清單卡片會飛入地圖定位並展開營業時間；上方工具列與卡片按鈕也整合了所有個人化與資料把關功能：",
+    renderVisual: () => `
+      <div class="tour-action-grid">
+        <div class="tour-action-tile">
+          <span class="tour-action-badge nav-link-btn">🧭 導航</span>
+          <span>一鍵開啟 Google 地圖路線</span>
+        </div>
+        <div class="tour-action-tile">
+          <span class="tour-action-badge" style="background:#fef2f2; color:#dc2626; border:1px solid #fca5a5;">⚠️ 回報</span>
+          <span>店名或公休日有誤立即回報</span>
+        </div>
+        <div class="tour-action-tile">
+          <span class="tour-action-badge" style="background:var(--primary-light); color:var(--primary-dark);">🎵 音樂 / ⚙️</span>
+          <span>播放 4 首慢活音樂與換主題色</span>
+        </div>
+        <div class="tour-action-tile">
+          <span class="tour-action-badge" style="background:var(--surface-hover); color:var(--text-main); border:1px solid var(--border-color);">📋 清單 / 📲</span>
+          <span>手機切換清單或安裝成 App</span>
+        </div>
+      </div>
+    `
   }
 ];
 let currentTourIndex = 0;
 
 // 初始化應用
 document.addEventListener("DOMContentLoaded", () => {
+  initStaticCategoryIcons();
   initMap();
+  initMapLegend();
   initTypeTabs();
   initFilters();
   renderPlaces();
@@ -94,41 +253,64 @@ function initMap() {
   L.control.layers(baseMaps, null, { position: "topright" }).addTo(map);
 }
 
-// 建立自訂彩色圖標 Pin
-function createCustomPin(item) {
-  let iconEmoji = "📍";
-  let pinClass = "pin-全素";
-
-  if (item.type === "景點") {
-    iconEmoji = "🏛️";
-    pinClass = "pin-景點";
-  } else if (item.type === "咖啡廳") {
-    iconEmoji = "☕";
-    pinClass = "pin-咖啡廳";
-  } else {
-    if (item.category === "全素") {
-      iconEmoji = "🌱";
-      pinClass = "pin-全素";
-    } else if (item.category === "蛋奶素") {
-      iconEmoji = "🥚";
-      pinClass = "pin-蛋奶素";
-    } else if (item.category === "蔬食友善") {
-      iconEmoji = "🥗";
-      pinClass = "pin-蔬食友善";
+// 填充頁籤與子分類的統一 SVG 圖示
+function initStaticCategoryIcons() {
+  document.querySelectorAll("[data-cat-icon]").forEach(el => {
+    const key = el.dataset.catIcon;
+    if (CATEGORY_META[key]) {
+      el.innerHTML = CATEGORY_META[key].svg;
     }
+  });
+}
+
+// 初始化地圖浮動圖例
+function initMapLegend() {
+  const legendBox = document.getElementById("mapLegend");
+  const toggleBtn = document.getElementById("mapLegendToggle");
+  const itemsContainer = document.getElementById("mapLegendItems");
+  if (!legendBox || !toggleBtn || !itemsContainer) return;
+
+  const legendKeys = ["全素", "蛋奶素", "蔬食友善", "景點", "咖啡廳"];
+  itemsContainer.innerHTML = legendKeys.map(key => {
+    const meta = CATEGORY_META[key];
+    return `
+      <div class="legend-row">
+        ${createPinHtml(key, true)}
+        <span>${meta.label}</span>
+      </div>
+    `;
+  }).join("");
+
+  // 手機版預設收合圖例避免遮擋地圖，桌面版預設展開
+  if (window.innerWidth <= 768) {
+    legendBox.classList.add("collapsed");
+    toggleBtn.setAttribute("aria-expanded", "false");
   }
+
+  toggleBtn.addEventListener("click", () => {
+    const isCollapsed = legendBox.classList.toggle("collapsed");
+    toggleBtn.setAttribute("aria-expanded", (!isCollapsed).toString());
+  });
+}
+
+// 建立自訂彩色圖標 Pin (高對比白底內圈 + 跨平台統一 SVG)
+function createCustomPin(item) {
+  const catKey = getPlaceCategoryKey(item);
 
   return L.divIcon({
     className: "custom-div-icon",
-    html: `<div class="custom-marker-pin ${pinClass}"><div class="custom-marker-inner">${iconEmoji}</div></div>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 34],
-    popupAnchor: [0, -34]
+    html: createPinHtml(catKey, false),
+    iconSize: [38, 38],
+    iconAnchor: [19, 45],
+    popupAnchor: [0, -42]
   });
 }
 
 // 建立 Popup 彈出卡片內容
 function createPopupContent(item) {
+  const catKey = getPlaceCategoryKey(item);
+  const badgeHtml = createBadgeHtml(catKey, item.category || item.type);
+
   const specialtyTags = item.specialty
     .map(s => `<span class="card-tag">✨ ${s}</span>`)
     .join("");
@@ -140,7 +322,10 @@ function createPopupContent(item) {
 
   return `
     <div class="popup-container">
-      <div class="popup-title">${item.name}</div>
+      <div class="popup-header-row">
+        <div class="popup-title">${item.name}</div>
+        ${badgeHtml}
+      </div>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">
         📍 ${item.address} (${item.town})
       </div>
@@ -232,13 +417,9 @@ function renderPlaces() {
     markers.push(marker);
     bounds.extend([item.lat, item.lng]);
 
-    // 2. 建立側邊欄卡片
-    let badgeClass = "badge-vegan";
-    let badgeText = item.category || item.type;
-    if (item.type === "景點") badgeClass = "badge-spot";
-    else if (item.type === "咖啡廳") badgeClass = "badge-cafe";
-    else if (item.category === "蛋奶素") badgeClass = "badge-lacto";
-    else if (item.category === "蔬食友善") badgeClass = "badge-friendly";
+    // 2. 建立側邊欄卡片 (統一高對比分類膠囊)
+    const catKey = getPlaceCategoryKey(item);
+    const badgeHtml = createBadgeHtml(catKey, item.category || item.type);
 
     const specialtyBadges = item.specialty
       .map(s => `<span class="card-tag">${s}</span>`)
@@ -250,7 +431,7 @@ function renderPlaces() {
     card.innerHTML = `
       <div class="card-header">
         <div class="card-name">${item.name}</div>
-        <span class="card-category-badge ${badgeClass}">${badgeText}</span>
+        ${badgeHtml}
       </div>
       <div class="card-info">
         <div class="card-info-item">📍 ${item.address} (${item.town})</div>
@@ -305,6 +486,7 @@ function focusPlaceOnMap(item, marker) {
   const sidebar = document.getElementById("sidebar");
   if (window.innerWidth <= 768 && sidebar.classList.contains("mobile-open")) {
     sidebar.classList.remove("mobile-open");
+    document.body.classList.remove("mobile-list-open");
     document.getElementById("mobileToggleBtn").textContent = "📋 查看地點清單";
   }
 }
@@ -402,6 +584,7 @@ function setupMobileToggle() {
 
   toggleBtn.addEventListener("click", () => {
     const isOpen = sidebar.classList.toggle("mobile-open");
+    document.body.classList.toggle("mobile-list-open", isOpen);
     toggleBtn.textContent = isOpen ? "🗺️ 關閉看地圖" : "📋 查看地點清單";
   });
 }
@@ -529,18 +712,52 @@ function initMascotAndTour() {
   const tourMascotImg = document.getElementById("tourMascotImg");
   const tourStepBadge = document.getElementById("tourStepBadge");
   const tourTitle = document.getElementById("tourTitle");
-  const tourBody = document.getElementById("tourBody");
+  const tourText = document.getElementById("tourText");
+  const tourVisual = document.getElementById("tourVisual");
+  const tourDots = document.getElementById("tourDots");
   const tourPrevBtn = document.getElementById("tourPrevBtn");
   const tourNextBtn = document.getElementById("tourNextBtn");
   const tourSkipBtn = document.getElementById("tourSkipBtn");
+  const tourCloseXBtn = document.getElementById("tourCloseXBtn");
   const restartTourBtn = document.getElementById("restartTourBtn");
+
+  function clearSpotlight() {
+    document.querySelectorAll(".tour-spotlight-active").forEach(el => {
+      el.classList.remove("tour-spotlight-active");
+    });
+  }
 
   function renderTourStep(index) {
     const data = tourSteps[index];
     tourStepBadge.textContent = `導覽 ${data.step} / ${tourSteps.length}`;
     tourTitle.textContent = data.title;
     tourMascotImg.src = data.mascot;
-    tourBody.textContent = data.body;
+    tourText.textContent = data.text;
+    tourVisual.innerHTML = data.renderVisual();
+
+    // 步驟圓點指示器
+    tourDots.innerHTML = tourSteps.map((s, idx) => `
+      <button type="button" class="tour-dot ${idx === index ? "active" : ""}" data-tour-dot="${idx}" title="跳至第 ${s.step} 步"></button>
+    `).join("");
+
+    tourDots.querySelectorAll("[data-tour-dot]").forEach(dot => {
+      dot.addEventListener("click", () => {
+        currentTourIndex = parseInt(dot.dataset.tourDot, 10);
+        renderTourStep(currentTourIndex);
+      });
+    });
+
+    // 聚光燈高亮對應介面區域
+    clearSpotlight();
+    let hasVisibleSpotlight = false;
+    if (data.spotlightSelector) {
+      const target = document.querySelector(data.spotlightSelector);
+      if (target && target.offsetParent !== null) {
+        target.classList.add("tour-spotlight-active");
+        hasVisibleSpotlight = true;
+      }
+    }
+    tourOverlay.classList.toggle("has-spotlight", hasVisibleSpotlight);
 
     tourPrevBtn.style.display = index === 0 ? "none" : "inline-block";
     tourNextBtn.textContent = index === tourSteps.length - 1 ? "開始探索！" : "下一步";
@@ -549,10 +766,12 @@ function initMascotAndTour() {
   function startTour() {
     currentTourIndex = 0;
     renderTourStep(0);
-    tourOverlay.style.display = "flex";
+    tourOverlay.style.display = "block";
   }
 
   function closeTour() {
+    clearSpotlight();
+    tourOverlay.classList.remove("has-spotlight");
     tourOverlay.style.display = "none";
     localStorage.setItem("hualien_tour_seen", "true");
   }
@@ -580,6 +799,15 @@ function initMascotAndTour() {
   });
 
   tourSkipBtn.addEventListener("click", closeTour);
+  if (tourCloseXBtn) {
+    tourCloseXBtn.addEventListener("click", closeTour);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && tourOverlay.style.display === "block") {
+      closeTour();
+    }
+  });
 
   // 首次訪問自動展示導覽
   if (!localStorage.getItem("hualien_tour_seen")) {
