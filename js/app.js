@@ -213,6 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initFilters();
   renderPlaces();
   setupMobileToggle();
+  initBackToTopButton();
   initAudioSystem();
   initThemeSystem();
   initMascotAndTour();
@@ -491,14 +492,21 @@ function focusPlaceOnMap(item, marker) {
   }
 }
 
-// 高亮清單中的卡片
+// 高亮清單中的卡片 (僅捲動左側清單容器，避免手機版連帶把整個頁面往下推而看不到上方設定列)
 function highlightCard(id) {
   activeCardId = id;
   document.querySelectorAll(".place-card").forEach(c => c.classList.remove("active"));
   const targetCard = document.getElementById(`card-${id}`);
+  const listContainer = document.getElementById("restaurantList");
   if (targetCard) {
     targetCard.classList.add("active");
-    targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (listContainer) {
+      const targetTop = targetCard.offsetTop - listContainer.offsetTop;
+      listContainer.scrollTo({
+        top: Math.max(0, targetTop - 12),
+        behavior: "smooth"
+      });
+    }
   }
 }
 
@@ -586,6 +594,49 @@ function setupMobileToggle() {
     const isOpen = sidebar.classList.toggle("mobile-open");
     document.body.classList.toggle("mobile-list-open", isOpen);
     toggleBtn.textContent = isOpen ? "🗺️ 關閉看地圖" : "📋 查看地點清單";
+  });
+}
+
+// 回到最上方按鈕控制：同步將清單與頁面視窗捲回頂部導航列（設定 / 安裝 App）
+function initBackToTopButton() {
+  const backToTopBtn = document.getElementById("backToTopBtn");
+  const listContainer = document.getElementById("restaurantList");
+  const topNavbar = document.getElementById("topNavbar");
+  const sidebar = document.getElementById("sidebar");
+  const mobileToggleBtn = document.getElementById("mobileToggleBtn");
+  if (!backToTopBtn) return;
+
+  function updateVisibility() {
+    const listScrolled = listContainer ? listContainer.scrollTop > 120 : false;
+    const pageScrolled = window.scrollY > 20;
+    backToTopBtn.classList.toggle("visible", listScrolled || pageScrolled);
+  }
+
+  if (listContainer) {
+    listContainer.addEventListener("scroll", updateVisibility, { passive: true });
+  }
+  window.addEventListener("scroll", updateVisibility, { passive: true });
+
+  backToTopBtn.addEventListener("click", () => {
+    // 1. 捲回清單最上方
+    if (listContainer) {
+      listContainer.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    // 2. 捲回整個網頁最上方，確保上方「設定」與「安裝 App」按鈕完整顯示
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (topNavbar) {
+      topNavbar.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    // 3. 手機版若清單抽屜開著且已在清單頂端，順便收合抽屜方便直接操作上方按鈕與地圖
+    if (window.innerWidth <= 768 && sidebar && sidebar.classList.contains("mobile-open")) {
+      if (!listContainer || listContainer.scrollTop <= 20) {
+        sidebar.classList.remove("mobile-open");
+        document.body.classList.remove("mobile-list-open");
+        if (mobileToggleBtn) mobileToggleBtn.textContent = "📋 查看地點清單";
+      }
+    }
   });
 }
 

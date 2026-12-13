@@ -1,5 +1,5 @@
 // 花蓮生活探索地圖 - Service Worker (支援離線快取與 PWA 手機/電腦安裝)
-const CACHE_NAME = 'hualien-map-cache-v2';
+const CACHE_NAME = 'hualien-map-cache-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

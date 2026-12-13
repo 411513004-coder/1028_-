@@ -81,6 +81,7 @@ body {
   background-color: var(--bg-color);
   color: var(--text-main);
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -571,6 +572,36 @@ body.theme-dark .nav-btn-outline {
 
 .mobile-toggle-btn {
   display: none;
+}
+
+/* 回到最上方按鈕 (桌面清單捲動時顯示；手機版常駐左下方便隨時回到頂部設定與下載) */
+.back-to-top-btn {
+  display: none;
+  position: fixed;
+  bottom: 24px;
+  left: 360px;
+  z-index: 1100;
+  background: var(--surface-color);
+  color: var(--primary-dark);
+  border: 1.5px solid var(--primary);
+  padding: 8px 14px;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.back-to-top-btn.visible {
+  display: inline-flex;
+}
+
+.back-to-top-btn:hover {
+  background: var(--primary-light);
+  transform: translateY(-2px);
 }
 
 /* 自訂 Marker Pin 樣式 (高對比白底內圈 + 跨平台統一 SVG 圖示) */
@@ -1467,16 +1498,28 @@ body.theme-dark .nav-btn-outline {
     background: var(--primary);
     color: #ffffff;
     border: none;
-    padding: 10px 22px;
+    padding: 10px 20px;
     border-radius: 9999px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 700;
     box-shadow: var(--shadow-lg);
     cursor: pointer;
+    white-space: nowrap;
+  }
+  .back-to-top-btn {
+    display: inline-flex;
+    position: fixed;
+    bottom: 18px;
+    left: 10px;
+    padding: 9px 12px;
+    font-size: 0.78rem;
+    z-index: 1100;
+    box-shadow: var(--shadow-lg);
+    white-space: nowrap;
   }
   .mascot-widget {
-    bottom: 80px;
-    right: 16px;
+    bottom: 76px;
+    right: 14px;
   }
   .mascot-bubble {
     display: none;
